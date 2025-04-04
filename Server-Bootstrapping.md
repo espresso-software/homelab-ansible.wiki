@@ -1,4 +1,3 @@
-# General instructions
 1. Install Ubuntu LTS with bootstrap user
     
     a. If Raspberry Pi, determine IP from DHCP server then modify netplan config to use proper VLAN and IP
