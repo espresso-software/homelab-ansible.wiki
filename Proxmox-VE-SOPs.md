@@ -98,7 +98,7 @@ pvesh get /nodes/<node>/vzdump/extractconfig --volume backups:backup/vzdump-qemu
 pvesh create /nodes/<node>/qemu --vmid <vmid> --name <name> --scsi0 <id>:vm-<vmid>-disk-0,iothread=1,size=<size> ... (remaining keys from the backup config)
 ```
 
-3. Do not start the VM yet. Check networking first (see "VLAN-aware bridge").
+3. Start one VM and confirm it boots and its NIC passes traffic (see "VLAN tags on restored VMs") before starting the rest. Start them in their configured `startup` order.
 
 ## Restore VM backups from Proxmox UI
 
@@ -112,9 +112,15 @@ Use for VMs whose disks did not survive, or that you want on a different storage
 
 Do not restore a VM to a storage that already holds that VM's old disk volume if free space is short. Remove or reuse the old volume deliberately; do not leave duplicates unnoticed.
 
-## VLAN-aware bridge
+## VLAN tags on restored VMs
 
-VMs use tagged NICs (for example `bridge=vmbr0,tag=26`). The bridge must be VLAN aware (see the VM VLAN Setup page), otherwise tagged traffic is dropped.
+VMs use tagged NICs (for example `bridge=vmbr0,tag=26`). A VLAN-aware bridge is **not required** for these to work: on a non-VLAN-aware bridge Proxmox automatically creates a per-tag bridge (`vmbr0v26`) when a tagged VM starts. Verified on 9.3.1 with VLANs 26 and 420 on a plain `vmbr0`:
+
+```
+ip -br link | grep vmbr     # vmbr0, vmbr0v26, vmbr0v420 appear once tagged VMs run
+```
+
+Making `vmbr0` VLAN aware (see the VM VLAN Setup page) is still preferable when you run many VLANs or want trunking. To change it:
 
 1. Back up the network config
 
@@ -124,6 +130,8 @@ cp -p /etc/network/interfaces /etc/network/interfaces.bak-$(date +%Y%m%d)
 
 2. `<node>` > `System` > `Network` > edit `vmbr0` > check `VLAN aware`
 3. Apply configuration. The management address sits on `vmbr0`; if access is lost, restore the backup from the console.
+
+The upstream switch port must still carry the tagged VLANs.
 
 ## After recovery
 
